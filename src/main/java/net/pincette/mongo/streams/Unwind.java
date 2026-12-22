@@ -67,7 +67,7 @@ class Unwind {
 
   private static JsonObjectBuilder set(
       final JsonObject json, final String path, final JsonValue value, final String currentPath) {
-    final String prefix = !currentPath.isEmpty() ? (currentPath + ".") : "";
+    final String prefix = currentPath.isEmpty() ? "" : (currentPath + ".");
     final Function<Entry<String, JsonValue>, JsonValue> tryObject =
         e ->
             isObject(e.getValue())
@@ -102,11 +102,10 @@ class Unwind {
 
     return box(
         filter(m -> preserveNullAndEmptyArrays || hasArray(m.value, path)),
-        flatMap(
-            m ->
-                with(unwind(m.value, path, includeArrayIndex, newIds))
-                    .map(unwound -> message(newIds ? unwound.getString(ID) : m.key, unwound))
-                    .get()));
+        flatMap(m ->
+            with(unwind(m.value, path, includeArrayIndex, newIds))
+                .map(unwound -> message(newIds ? unwound.getString(ID) : m.key, unwound))
+                .get()));
   }
 
   private static Publisher<JsonObject> unwind(
@@ -127,14 +126,13 @@ class Unwind {
       final String includeArrayIndex,
       final boolean newIds) {
     return zip(array.stream(), rangeExclusive(0, array.size()))
-        .map(
-            pair ->
-                create(() -> set(json, path, pair.first, ""))
-                    .updateIf(b -> newIds, b -> b.add(ID, createValue(randomUUID().toString())))
-                    .updateIf(
-                        b -> includeArrayIndex != null, b -> b.add(includeArrayIndex, pair.second))
-                    .build()
-                    .build())
+        .map(pair ->
+            create(() -> set(json, path, pair.first, ""))
+                .updateIf(b -> newIds, b -> b.add(ID, createValue(randomUUID().toString())))
+                .updateIf(
+                    b -> includeArrayIndex != null, b -> b.add(includeArrayIndex, pair.second))
+                .build()
+                .build())
         .toList();
   }
 }

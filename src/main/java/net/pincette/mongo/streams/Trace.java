@@ -25,17 +25,13 @@ class Trace {
   static Processor<Message<String, JsonObject>, Message<String, JsonObject>> stage(
       final JsonValue expression, final Context context) {
     final Function<JsonObject, JsonValue> function =
-        !expression.equals(NULL) ? function(expression, context.features) : null;
+        expression.equals(NULL) ? null : function(expression, context.features);
     final var logger = ofNullable(context.logger).orElse(LOGGER);
 
-    return map(
-        m ->
-            SideEffect.<Message<String, JsonObject>>run(
-                    () ->
-                        logger.info(
-                            () ->
-                                string(
-                                    function != null ? function.apply(m.value) : m.value, false)))
-                .andThenGet(() -> m));
+    return map(m ->
+        SideEffect.<Message<String, JsonObject>>run(() ->
+                logger.info(
+                    () -> string(function != null ? function.apply(m.value) : m.value, false)))
+            .andThenGet(() -> m));
   }
 }
